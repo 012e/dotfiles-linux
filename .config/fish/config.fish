@@ -174,3 +174,9 @@ but completions fish | source
 
 # Added by Antigravity CLI installer
 set -gx PATH "$HOME/.local/bin" $PATH
+
+# nub
+set -gx PATH "$HOME/.nub/bin" $PATH
+
+# nub shims
+set -gx PATH (test -n "$XDG_DATA_HOME"; and echo $XDG_DATA_HOME; or echo $HOME/.local/share)/nub/shims $PATH
