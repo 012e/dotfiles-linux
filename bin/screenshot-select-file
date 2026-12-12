@@ -1,0 +1,20 @@
+#!/bin/bash
+TMP=$(mktemp)
+grim -g "$(slurp)" "$TMP"
+NEW_FILE=$(kdialog --getsavefilename "$(xdg-user-dir PICTURES)" image/png 2> /dev/null)
+if [[ $? -ne 0 ]]; then
+  echo "No file selected. Screenshot not saved."
+  exit 1
+fi
+
+if [[ -e "$NEW_FILE" ]]; then
+  if kdialog --yesno "File $NEW_FILE already exists. Overwrite?" > /dev/null 2>&1; then
+    mv "$TMP" "$NEW_FILE"
+    notify-send "Screenshot saved to $NEW_FILE."
+  else
+    echo "Screenshot not saved."
+  fi
+else
+  mv "$TMP" "$NEW_FILE"
+  notify-send "Screenshot saved to $NEW_FILE."
+fi

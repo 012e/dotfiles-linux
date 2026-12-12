@@ -1,0 +1,9 @@
+#!/bin/bash
+deps xclip
+
+if [[ -t 0 ]]; then # if stdin is filled
+  xclip -out -selection clipoard
+else
+  xclip $@ -selection clipboard < /dev/stdin
+  echo piped stdin to clipboard
+fi

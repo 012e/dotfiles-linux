@@ -1,0 +1,5 @@
+#!/bin/bash
+
+feh --bg-scale "$(dirname "$0")/windows.jpg"
+killall picom 
+killall xcompmgr

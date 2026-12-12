@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+
+import sys
+from urllib.parse import unquote
+
+
+def decode_stdin_url():
+    """
+    Reads a URL-encoded string from stdin, decodes it,
+    and prints the decoded output.
+    """
+    print("Enter the URL-encoded string (press Ctrl+D when done):")
+    try:
+        # Read all data from standard input
+        url_encoded_data = sys.stdin.read().strip()
+
+        if not url_encoded_data:
+            print("Error: No data provided.")
+            return
+
+        # Decode the URL-encoded string
+        # e.g., "Hello%20World%21" becomes "Hello World!"
+        decoded_string = unquote(url_encoded_data)
+
+        print("\n--- Decoded Result ---")
+        print(decoded_string)
+        print("----------------------")
+
+    except Exception as e:
+        print(f"\nAn unexpected error occurred: {e}")
+
+
+if __name__ == "__main__":
+    decode_stdin_url()

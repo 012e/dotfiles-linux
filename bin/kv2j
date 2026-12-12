@@ -1,0 +1,2 @@
+#!/bin/bash
+jq -Rs [ split("\n")[] | select(length > 0) | split("=") | {(.[0]): .[1]} ] 

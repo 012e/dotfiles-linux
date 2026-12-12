@@ -1,0 +1,152 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["beautifulsoup4"]
+# ///
+import argparse
+import csv
+import sys
+from bs4 import BeautifulSoup
+import logging
+from typing import TextIO, List, Iterator, Dict, Any
+
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
+logger = logging.getLogger(__name__)
+
+
+def find_table_data(html_content: str) -> Iterator[List[List[str]]]:
+    """
+    Parses HTML content to find all <table> elements and extracts their data.
+
+    Args:
+        html_content: The raw HTML content as a string.
+
+    Yields:
+        A list of lists, where each inner list is a row of cell data (strings)
+        for one table.
+    """
+    soup = BeautifulSoup(html_content, 'html.parser')
+    tables = soup.find_all('table')
+
+    if not tables:
+        logger.warning("No <table> elements found in the HTML content.")
+        return
+
+    for table in tables:
+        data = []
+        # Find all rows (tr) in the table, including those in thead and tbody
+        rows = table.find_all(['tr', 'th'], recursive=True)
+
+        for row in rows:
+            # Find all header cells (th) and data cells (td) in the row
+            # Filter out nested tables' cells by only looking one level deep for td/th
+            cols = [
+                cell
+                for cell in row.find_all(['th', 'td'], recursive=False)
+                if cell.parent == row
+            ]
+
+            if cols:
+                row_data = [cell.get_text(strip=True) for cell in cols]
+                data.append(row_data)
+
+        if data:
+            yield data
+
+
+def process_input(input_stream: TextIO, output_stream: TextIO, filename: str) -> None:
+    """
+    Reads HTML from an input stream, converts tables to CSV, and writes to the
+    output stream.
+
+    Args:
+        input_stream: The file-like object to read HTML from.
+        output_stream: The file-like object to write CSV to.
+        filename: The name of the file being processed (for logging).
+    """
+    try:
+        html_content = input_stream.read()
+    except Exception as e:
+        logger.error(f"Error reading from {filename}: {e}")
+        return
+
+    table_generator = find_table_data(html_content)
+    writer = csv.writer(output_stream, quoting=csv.QUOTE_MINIMAL)
+    table_count = 0
+
+    for table_data in table_generator:
+        table_count += 1
+        logger.info(f"Writing data for table {table_count} from {filename}...")
+        # Write table data row by row
+        writer.writerows(table_data)
+
+        # Add an empty row as a separator between multiple tables from the same file
+        if table_count > 0:
+             writer.writerow([])
+
+
+    if table_count == 0:
+        logger.warning(f"No usable table data found in {filename}. Output file will be empty or only contain previous data.")
+    else:
+        logger.info(f"Successfully processed {table_count} table(s) from {filename}.")
+
+
+def main():
+    """
+    Main entry point for the CLI script.
+    """
+    parser = argparse.ArgumentParser(
+        description="Convert HTML table data to CSV. Reads from stdin by default "
+                    "or from specified file(s)."
+    )
+    parser.add_argument(
+        'files',
+        nargs='*',
+        default=None,
+        help="One or more HTML file paths to process. If not provided, reads from stdin."
+    )
+    parser.add_argument(
+        '-o', '--output',
+        type=argparse.FileType('w', encoding='utf-8', errors='replace'),
+        default=sys.stdout,
+        help="Specify the output file path. Defaults to stdout."
+    )
+
+    args = parser.parse_args()
+
+    # Determine the source of input
+    if args.files:
+        # Process files specified as arguments
+        for filepath in args.files:
+            try:
+                with open(filepath, 'r', encoding='utf-8') as f:
+                    logger.info(f"Processing file: {filepath}")
+                    process_input(f, args.output, filepath)
+            except FileNotFoundError:
+                logger.error(f"Error: File not found: {filepath}")
+            except Exception as e:
+                logger.error(f"An unexpected error occurred while processing {filepath}: {e}")
+    else:
+        # Read from stdin by default
+        if sys.stdin.isatty():
+            logger.info("Reading from stdin. Pipe HTML data to this script or provide file arguments.")
+
+        logger.info("Processing data from standard input (stdin).")
+        process_input(sys.stdin, args.output, "stdin")
+
+    # Close the output file if it's not stdout
+    if args.output is not sys.stdout:
+        args.output.close()
+        logger.info(f"Conversion complete. Output written to {args.output.name}")
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except KeyboardInterrupt:
+        logger.info("\nProcess interrupted by user.")
+        sys.exit(1)
+    except Exception as e:
+        logger.critical(f"A fatal error occurred: {e}", exc_info=True)
+        sys.exit(1)

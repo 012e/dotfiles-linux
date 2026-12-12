@@ -1,0 +1,11 @@
+#!/bin/bash
+grim -g "$(slurp)" - | wl-copy -t image/png
+if [[ $? -ne 0 ]]; then
+  echo "Failed."
+  notify-send "Screenshot" "Failed, could not finished."
+  exit 1
+else
+  # echo "Success."
+  # notify-send "Screenshot" "Copied screenshot to clipboard."
+  # exit 0
+fi

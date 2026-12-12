@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+import argparse
+import http.server
+import signal
+import socketserver
+import sys
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="A simple HTTP server with CORS enabled."
+    )
+    parser.add_argument(
+        "-p",
+        "--port",
+        type=int,
+        default=8080,
+        help="The port to serve on. Defaults to 8080.",
+    )
+
+    args = parser.parse_args()
+
+    class CORSHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
+        def end_headers(self):
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            super().end_headers()
+
+        def do_OPTIONS(self):
+            self.send_response(200)
+            self.end_headers()
+
+    try:
+        with socketserver.TCPServer(("", args.port), CORSHTTPRequestHandler) as httpd:
+            print(f"Serving at port {args.port}...")
+            print("Press Ctrl+C to stop the server.")
+
+            def signal_handler(sig, frame):
+                print("\nShutting down the server gracefully...")
+                httpd.shutdown()
+                sys.exit(0)
+
+            signal.signal(signal.SIGINT, signal_handler)
+
+            httpd.serve_forever()
+    except OSError:
+        print(
+            f"Error: Could not start the server on port {args.port}. It may already be in use.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

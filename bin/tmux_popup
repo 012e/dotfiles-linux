@@ -1,0 +1,31 @@
+#!/bin/bash
+SESSION_NAME=$(tmux display-message -p "#{session_name}")
+CURRENT_PATH=$(tmux display-message -p "#{pane_current_path}")
+
+# default flags
+set $(getopt --long 'only-create:,toggle:,path:' -- "$@")
+only_create="false"
+window_path="$CURRENT_PATH"
+while [[ "$#" -gt 0 ]]; do
+  case $1 in
+    --only-create) only_create="true" ;;
+    --toggle) only_create="false" ;;
+    --path) window_path="$2"; shift ;;
+    *) echo "Unknown parameter passed: $1"; exit 1 ;;
+  esac
+  shift
+done
+
+# only create is false and we must also toggle the popup
+if [[ $only_create == "false" ]]; then
+  if [[ $SESSION_NAME == popup* ]]; then
+    tmux detach
+  else
+    NEW_POPUP_COMMAND="tmux new-session -A -s popup$SESSION_NAME"
+    tmux popup -w 80% -h 80% -d "$window_path" -E "$NEW_POPUP_COMMAND"
+  fi
+else
+  if [[ $SESSION_NAME != popup* ]]; then
+    tmux new-session -d -c "$window_path" -s "popup$SESSION_NAME"
+  fi
+fi

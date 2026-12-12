@@ -1,0 +1,2 @@
+#!/bin/bash
+echo -n $(echo $@) | sed "s/ /_/g"

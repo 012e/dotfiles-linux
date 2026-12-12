@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+# setxkbmap -option caps:escape # replace caps -> esc
+setxkbmap -option caps:swapescape,altwin:swap_lalt_lwin
+xset r rate 150 40 &

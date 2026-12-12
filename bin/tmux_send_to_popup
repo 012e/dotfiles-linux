@@ -1,0 +1,13 @@
+#!/bin/bash
+TARGET_WINDOW_INDEX=$(tmux display-message -p '#I')
+SESSION_NAME=$(tmux display-message -p '#S')
+if [[ $SESSION_NAME == popup* ]]; then
+  PARENT_SESSION_NAME=$(echo "$SESSION_NAME" | sed 's/popup//')
+  tmux move-window -s "$SESSION_NAME:$TARGET_WINDOW_INDEX" -t "$PARENT_SESSION_NAME:"
+  tmux detach
+else
+  POPUP_SESSIONS_NAME="popup$SESSION_NAME"
+  tmux new-window
+  tmux_popup --only-create
+  tmux move-window -s "$SESSION_NAME:$TARGET_WINDOW_INDEX" -t "$POPUP_SESSIONS_NAME"
+fi

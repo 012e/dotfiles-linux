@@ -1,0 +1,37 @@
+#!/bin/bash
+TOTAL_WORDS=$1
+LOREM_WORDS_LEN=1000
+read -r -d '' LOREM << Terminator
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse sit amet turpis eros. Ut ut felis malesuada, pulvinar dui in, efficitur lacus. Phasellus commodo nibh quis lacus suscipit, id congue purus viverra. In hac habitasse platea dictumst. Duis vitae fringilla dui. Nullam cursus nunc a lacus convallis consequat. Vivamus at ultricies mi, a ornare turpis. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae; Donec tempus, nunc quis laoreet aliquet, felis quam rutrum ex, non dapibus lorem risus ac lectus. Praesent elit dolor, sollicitudin vitae tellus quis, efficitur dictum quam. Aliquam quis feugiat lorem, non posuere felis. Suspendisse potenti. Phasellus et lectus quis nisi commodo molestie id ac urna. Phasellus ut cursus felis, tempor aliquet elit.
+
+Pellentesque dignissim molestie elit sit amet bibendum. In hac habitasse platea dictumst. Maecenas ut mauris eget elit sodales sodales. Quisque id sapien commodo, gravida arcu faucibus, lacinia nulla. Ut sollicitudin lorem vitae quam tristique egestas. Suspendisse potenti. Integer tempor mi vitae pulvinar dictum.
+
+Nulla molestie sodales imperdiet. Maecenas vel leo tempor, consectetur lorem non, posuere risus. Pellentesque velit dui, viverra id luctus sit amet, tempus in metus. Morbi et risus at quam vestibulum condimentum ut non nisl. Curabitur pharetra in elit non congue. In vulputate dignissim convallis. Nulla mollis hendrerit dolor, placerat lacinia justo eleifend ac. Nulla non ultrices dui, at porta mi. Fusce bibendum tincidunt sem et porttitor. Sed eleifend accumsan nulla eu finibus.
+
+Curabitur urna est, faucibus nec eleifend sed, aliquet sed quam. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos. Vivamus non blandit diam, et interdum mi. Vivamus congue scelerisque lacus, ut faucibus turpis molestie eget. Fusce eu nisl sapien. Vestibulum convallis imperdiet turpis, id condimentum orci dictum ut. Aliquam ullamcorper nisi lorem, at pharetra nisi hendrerit sed. Praesent id dapibus mi, ac maximus nibh. Duis faucibus, sapien vel accumsan commodo, dolor enim imperdiet lacus, id pulvinar felis ipsum et nulla. Fusce pulvinar turpis ac ex pellentesque, id imperdiet nisi iaculis. Nullam hendrerit accumsan ultricies. Maecenas luctus turpis a nisl interdum, in gravida ante imperdiet. Praesent blandit malesuada eros, eu euismod ante molestie vitae. In in metus in nulla ornare condimentum. Aliquam ut congue dolor, eget tincidunt justo. Phasellus tristique pharetra lectus non rhoncus.
+
+Nulla a nisi rutrum, condimentum magna et, consequat ex. Morbi arcu ante, eleifend eu massa quis, finibus blandit risus. In at fringilla quam. Suspendisse vestibulum scelerisque feugiat. Donec euismod, elit at vehicula congue, elit nunc scelerisque odio, blandit fringilla neque tortor vel tellus. In vestibulum erat vitae varius lacinia. Praesent sit amet lectus commodo urna ornare dictum non et risus. Proin sed auctor arcu, sed blandit quam. Nullam consequat id magna in maximus. Aenean placerat feugiat dolor finibus interdum. Mauris dictum, velit vitae tempus tempor, nisl nulla tristique mi, nec blandit odio purus eu quam. Donec commodo nisl sit amet congue dapibus. Cras non odio nec neque aliquam malesuada.
+
+Morbi pretium pharetra nisl, at elementum velit tempus in. Pellentesque vehicula aliquam nisi, et ornare purus molestie at. Sed diam lectus, euismod ac maximus non, aliquam et augue. Morbi rutrum mattis massa in efficitur. Fusce vestibulum turpis non ligula hendrerit, ultrices consequat leo feugiat. Suspendisse bibendum, felis non vestibulum venenatis, massa massa dictum eros, ac efficitur libero turpis ac magna. Donec sed nulla ut lacus iaculis scelerisque. Nam nec blandit mauris, a malesuada ligula. Pellentesque facilisis rutrum ipsum, at lobortis ante vestibulum ac.
+
+Donec magna tellus, feugiat non quam vitae, mollis lobortis augue. Suspendisse consectetur purus in odio aliquet tincidunt. Aliquam accumsan nisi enim, sit amet elementum nisi efficitur a. Praesent vulputate porttitor purus, in dictum ex imperdiet varius. Interdum et malesuada fames ac ante ipsum primis in faucibus. Nullam ut mauris non sapien blandit vehicula. Donec posuere, turpis iaculis porta eleifend, justo urna condimentum est, tristique scelerisque metus lorem eu erat. Nullam eget ex iaculis nunc suscipit pellentesque sit amet ac est. In in pharetra felis, vehicula sodales metus. Vestibulum id erat neque. Vivamus dignissim, lacus et sodales feugiat, dui elit imperdiet nibh, eget elementum erat libero condimentum erat.
+
+Maecenas non varius turpis. Orci varius natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Donec varius libero non velit fermentum, id faucibus libero imperdiet. Integer congue dui justo, ac vestibulum augue semper eget. Phasellus nunc enim, blandit eget finibus sit amet, rutrum vel turpis. Nullam porta dui nec ornare scelerisque. Aliquam erat volutpat. Aenean vehicula aliquet purus, a rutrum mauris pharetra non. Nullam fringilla est ut neque faucibus, sit amet accumsan orci facilisis. Aenean congue ullamcorper cursus. Pellentesque faucibus tellus ac felis tristique hendrerit. In sed ipsum velit. Donec blandit mauris tortor, vitae eleifend lectus commodo id. Morbi mattis ligula in nisl ullamcorper fringilla. In feugiat laoreet vulputate.
+
+Nunc consequat diam eu interdum pretium. Nullam a elit sed ipsum sollicitudin pulvinar. Nulla pharetra viverra cursus. Fusce pellentesque ligula at molestie convallis. Ut eget tellus hendrerit, feugiat sem ut, malesuada felis. Nulla eu lorem a tortor hendrerit volutpat. Duis mattis tellus et orci ullamcorper ultricies. Duis enim erat, tempus ac eleifend ac, viverra et turpis. Proin finibus tempus leo sed consectetur. Sed facilisis tellus non lorem faucibus egestas. Cras feugiat, nunc vitae malesuada accumsan, lectus magna laoreet velit, ut volutpat ante neque laoreet quam. Morbi commodo velit quis tortor ultrices, in efficitur nisl sagittis. Donec erat sem, sollicitudin eget tellus non, ullamcorper porta dolor. Nam sagittis turpis sit amet efficitur condimentum.
+
+Aliquam mollis tortor nulla, finibus hendrerit elit elementum et. Suspendisse potenti. Sed eleifend, orci eu sodales dictum, tortor tellus viverra lorem, id rutrum velit eros vel ligula. Praesent purus nisi, lobortis eget arcu quis, imperdiet sollicitudin orci. Suspendisse rutrum quis risus et imperdiet. Phasellus eu convallis dolor. Nam vel turpis sit amet felis tempus maximus et eget erat. Phasellus tincidunt venenatis rutrum. Quisque auctor id purus id euismod. Nam id sagittis quam. Nulla sed lorem eget ex volutpat euismod.
+
+Maecenas venenatis magna quis ullamcorper ultricies. Suspendisse hendrerit laoreet erat, vitae accumsan dui faucibus ac. Curabitur vestibulum ante vitae mi vestibulum, ac rutrum tellus porttitor. Ut et maximus. 
+Terminator
+
+repeatStr() {
+    local input="$1"
+    local count="$2"
+    for i in $(seq "$count"); do
+      echo -n "$input"
+    done
+}
+
+total_dups=$((TOTAL_WORDS / LOREM_WORDS_LEN + 1))
+repeatStr "$LOREM" "$total_dups" | awk "NF=$TOTAL_WORDS"

@@ -1,0 +1,3 @@
+#!/bin/bash
+file_path="$1"
+duckdb -c "COPY (SELECT * FROM '$file_path') TO '${file_path%.*}.csv' (HEADER, FORMAT 'csv');"

@@ -1,0 +1,49 @@
+#!/bin/bash
+
+# Ensure required tools are installed
+if ! command -v realpath &> /dev/null; then
+    echo "Error: 'realpath' is not installed. Please install it to use this script." >&2
+    exit 1
+fi
+
+if ! command -v xclip &> /dev/null; then
+    echo "Error: 'xclip' is not installed. Please install it to use this script." >&2
+    exit 1
+fi
+
+# Check if at least one file/directory argument is provided
+if [ $# -eq 0 ]; then
+    echo "Error: No file or directory specified." >&2
+    echo "Usage: $0 <path1> [path2] ..." >&2
+    exit 1
+fi
+
+URI_LIST=""
+
+# Loop through all provided arguments
+for TARGET_PATH in "$@"; do
+    # Check if the path exists
+    if [ ! -e "$TARGET_PATH" ]; then
+        echo "Warning: Path not found, skipping: $TARGET_PATH" >&2
+        continue
+    fi
+
+    # Get the full, absolute path
+    ABS_PATH=$(realpath "$TARGET_PATH")
+
+    # Format as a file URI and append it to the list with a newline
+    URI_LIST+="file://${ABS_PATH}\n"
+done
+
+# Check if any valid URIs were generated
+if [ -z "$URI_LIST" ]; then
+    echo "Error: No valid paths were found." >&2
+    exit 1
+fi
+
+# Copy the newline-separated list to the clipboard
+# We use printf to correctly handle the newlines
+printf "%b" "$URI_LIST" | xclip -selection clipboard -t text/uri-list
+
+echo "Successfully copied the following URIs to clipboard:"
+printf "%b" "$URI_LIST"

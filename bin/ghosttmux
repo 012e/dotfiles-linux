@@ -1,0 +1,2 @@
+#!/bin/fish
+ghostty -e fish -c 'tmux new-session -s $fish_pid' $argv[2..]

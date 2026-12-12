@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# deps zathura inotifywait asciidoctor-pdf asciidoctor asciidoctor-mathematical
+
+INPUT_FILE=$1
+OUTPUT_FILE=$(mktemp)
+
+asciidoctor-pdf --out-file="$OUTPUT_FILE" "$INPUT_FILE" 
+zathura "$OUTPUT_FILE"
+
+inotifywait -r -m -e modify "$INPUT_FILE" | \
+   while read file_path file_event file_name; do 
+    asciidoctor-pdf --out-file="$OUTPUT_FILE" "$INPUT_FILE" -r asciidoctor-mathematical
+    echo "Recompiled"
+   done

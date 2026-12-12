@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+
+import argparse
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+
+def require_command(command: str) -> None:
+    if shutil.which(command) is None:
+        print(
+            f"Error: '{command}' is not installed. Please install it to use this script.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+
+
+def detect_mime_type(path: Path) -> str:
+    result = subprocess.run(
+        ["file", "--brief", "--mime-type", str(path)],
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    return result.stdout.strip()
+
+
+def copy_to_clipboard(path: Path, mime_type: str) -> None:
+    with path.open("rb") as file:
+        subprocess.run(
+            ["xclip", "-selection", "clipboard", "-t", mime_type, "-i"],
+            stdin=file,
+            check=True,
+        )
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Copy a file to the clipboard using its detected MIME type."
+    )
+    parser.add_argument("file", help="Path to the file to copy")
+    parser.add_argument(
+        "-t",
+        "--type",
+        dest="mime_type",
+        help="Override the detected MIME type, e.g. text/plain or image/png",
+    )
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    path = Path(args.file).expanduser()
+
+    require_command("xclip")
+    require_command("file")
+
+    if not path.is_file():
+        print(f"Error: File not found: {path}", file=sys.stderr)
+        return 1
+
+    try:
+        mime_type = args.mime_type or detect_mime_type(path)
+        copy_to_clipboard(path, mime_type)
+    except subprocess.CalledProcessError as error:
+        if error.stderr:
+            print(error.stderr.strip(), file=sys.stderr)
+        print("Error: Failed to copy file to clipboard.", file=sys.stderr)
+        return error.returncode or 1
+
+    print(f"Successfully copied {path} ({mime_type}) to clipboard.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

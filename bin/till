@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+import sys
+from datetime import datetime
+from time import sleep
+
+from dateutil import parser
+
+if len(sys.argv) < 2:
+    print("Usage: till <time>")
+    sys.exit(1)
+
+argv_str = "".join(sys.argv[1:])
+until = parser.parse(argv_str)
+now = datetime.now()
+if (diff := (until - now).total_seconds()) < 0:
+    print(f"Going to sleep until {until.strftime('%Y-%m-%d %H:%M')}")
+sleep(diff)

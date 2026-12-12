@@ -1,0 +1,9 @@
+#!/bin/bash
+# TODO: convert to python script, and parse flags
+set -e
+
+xautolock -disable
+xset s off
+killall xautolock
+
+notify-send "System" "Screen is always on."

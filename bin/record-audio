@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+import argparse
+import os
+import subprocess
+
+
+def record_audio(
+    filename="output.mp3", overwrite=False, device="default", format_type="pulse"
+):
+    """
+    Records audio using ffmpeg via subprocess.
+    """
+
+    # Check if file exists and rename if not forcing overwrite
+    if os.path.exists(filename) and not overwrite:
+        base, ext = os.path.splitext(filename)
+        counter = 1
+        new_filename = f"{base} ({counter}){ext}"
+        while os.path.exists(new_filename):
+            counter += 1
+            new_filename = f"{base} ({counter}){ext}"
+
+        print(f"File '{filename}' already exists. Saving to '{new_filename}' instead.")
+        filename = new_filename
+
+    print(f"Preparing to record to '{filename}'...")
+    print("Press Ctrl+C to stop recording.")
+
+    # Construct the command
+    # Base command: ffmpeg -f pulse -i default output.mp3
+    command = [
+        "ffmpeg",
+        "-f",
+        format_type,  # Input format (e.g., pulse, alsa, dshow)
+        "-i",
+        device,  # Input device
+    ]
+
+    # Add overwrite flag if requested
+    if overwrite:
+        command.append("-y")
+    else:
+        # ffmpeg prompts by default, but we handled the python check above.
+        # -n tells ffmpeg to exit immediately if file exists (double safety)
+        command.append("-n")
+
+    command.append(filename)
+
+    try:
+        # Run the command. We use a Popen object so we can control it if needed,
+        # though strictly just calling it works for simple Ctrl+C handling.
+        process = subprocess.Popen(command)
+
+        # Wait for the process to finish (or for the user to interrupt)
+        process.wait()
+
+    except KeyboardInterrupt:
+        print("\nStopping recording...")
+        # Send SIGTERM to ffmpeg to allow it to finalize the file header
+        process.terminate()
+        try:
+            process.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            process.kill()
+        print("Recording saved.")
+
+    except FileNotFoundError:
+        print(
+            "Error: 'ffmpeg' command not found. Please ensure ffmpeg is installed and in your PATH."
+        )
+    except Exception as e:
+        print(f"An unexpected error occurred: {e}")
+
+
+if __name__ == "__main__":
+    # Set up command line argument parsing
+    parser = argparse.ArgumentParser(description="Record audio using ffmpeg.")
+
+    parser.add_argument(
+        "filename",
+        nargs="?",
+        default="output.mp3",
+        help="Name of the output file (default: output.mp3)",
+    )
+
+    parser.add_argument(
+        "-y", "--force", action="store_true", help="Force overwrite if file exists"
+    )
+
+    parser.add_argument(
+        "-d", "--device", default="default", help="Input device (default: 'default')"
+    )
+
+    parser.add_argument(
+        "-f",
+        "--format",
+        default="pulse",
+        help="Input format (default: 'pulse' for Linux. Use 'dshow' for Windows, 'avfoundation' for Mac)",
+    )
+
+    args = parser.parse_args()
+
+    record_audio(
+        filename=args.filename,
+        overwrite=args.force,
+        device=args.device,
+        format_type=args.format,
+    )

@@ -1,0 +1,122 @@
+#!/bin/bash
+
+# Script: ascii
+# Description: Converts UTF-8 encoded text to ASCII, handling both stdin and command-line arguments.
+#              Provides options for standard conversion or Latin character transliteration.
+# Usage:
+#   ./ascii [OPTIONS] [STRING1] [STRING2] ...
+#   echo "Héllø Wörld" | ./ascii
+#   cat input.txt | ./ascii > output.txt
+#
+# Options:
+#   -h, --help           Display this help message and exit.
+#   -l, --latin          Convert Latin characters with diacritics to their ASCII equivalents
+#                        (e.g., "chào bạn" -> "chao ban").
+#                        This option implies UTF-8 input and ASCII output with transliteration.
+
+# --- Functions ---
+
+# Function to display the usage help message
+usage() {
+  echo "Usage: $(basename "$0") [OPTIONS] [STRING...]"
+  echo
+  echo "Converts UTF-8 encoded text to ASCII, discarding unconvertible characters by default."
+  echo "Input can be provided via command-line arguments or standard input (stdin)."
+  echo
+  echo "Options:"
+  echo "  -h, --help           Display this help message and exit."
+  echo "  -l, --latin          Convert Latin characters with diacritics to their ASCII equivalents."
+  echo "                       (e.g., \"chào bạn\" -> \"chao ban\")."
+  echo "                       This option implies UTF-8 input and ASCII output with transliteration."
+  echo "                       Note: This will also handle non-Latin UTF-8 characters by discarding them."
+  echo
+  echo "Examples:"
+  echo "  # Standard UTF-8 to ASCII conversion (discards non-ASCII chars)"
+  echo "  echo \"Héllø Wörld! Thïs is a tést.\" | $(basename "$0")"
+  echo "  # Output: Hello World! This is a test."
+  echo
+  echo "  # Latin to ASCII conversion (transliterates accented chars)"
+  echo "  echo -e \"Ch\xc3\xa0o b\xe1\xba\xa1n, Vi\xe1\xbb\x87t Nam.\" | $(basename "$0") --latin"
+  echo "  # Output: Chao ban, Viet Nam."
+  echo
+  echo "  $(basename "$0") --latin \"Chào bạn\""
+  echo "  # Output: Chao ban"
+  echo
+  echo "  cat my_utf8_file.txt | $(basename "$0") > my_ascii_file.txt"
+  echo "  cat my_latin_file.txt | $(basename "$0") --latin > my_unaccented_file.txt"
+  exit 0
+}
+
+# --- Main Script Logic ---
+
+# Initialize a flag for latin-to-ascii conversion
+LATIN_TO_ASCII=0
+INPUT_TYPE="utf-8"
+OUTPUT_TYPE="ascii"
+ICONV_FLAGS="-c" # Default: discard unconvertible characters
+
+# Check if iconv command is available
+if ! command -v iconv &> /dev/null; then
+    echo "Error: 'iconv' command not found." >&2
+    echo "Please install it (e.g., 'sudo apt-get install libc-bin' on Debian/Ubuntu, or 'brew install libiconv' on macOS)." >&2
+    exit 1
+fi
+
+# Parse options
+# Using getopts for more robust option parsing (though simpler for just -h/-l)
+while getopts ":lh-:" opt; do
+  case $opt in
+    l)
+      LATIN_TO_ASCII=1
+      # When transliterating, use //TRANSLIT target encoding
+      OUTPUT_TYPE="ascii//TRANSLIT"
+      # -c is still useful to discard non-Latin characters that can't be transliterated
+      ;;
+    h)
+      usage
+      ;;
+    -) # Handle long options (e.g., --help, --latin)
+      case "${OPTARG}" in
+        help)
+          usage
+          ;;
+        latin)
+          LATIN_TO_ASCII=1
+          OUTPUT_TYPE="ascii//TRANSLIT"
+          ;;
+        *)
+          echo "Error: Unknown option '--${OPTARG}'" >&2
+          usage
+          ;;
+      esac
+      ;;
+    \?) # Invalid option
+      echo "Error: Invalid option -$OPTARG" >&2
+      usage
+      ;;
+  esac
+done
+shift $((OPTIND - 1)) # Shift positional parameters to exclude options
+
+# Check if no arguments were provided and no input is being piped
+# to determine if usage message should be shown or stdin should be read.
+if [ "$#" -eq 0 ]; then
+  # Check if stdin is empty (no pipe input)
+  if [ -t 0 ]; then # -t 0 checks if stdin is a terminal (i.e., not piped from a file or another command)
+    usage # Show help if no args and no stdin
+  else
+    # Read from stdin if input is piped
+    iconv ${ICONV_FLAGS} -f "${INPUT_TYPE}" -t "${OUTPUT_TYPE}"
+    exit 0
+  fi
+fi
+
+# Process command-line arguments
+# Loop through all arguments provided
+for arg in "$@"; do
+  # Use printf to print the argument, then pipe it to iconv
+  printf "%s" "$arg" | iconv ${ICONV_FLAGS} -f "${INPUT_TYPE}" -t "${OUTPUT_TYPE}"
+  # Add a newline after each argument's conversion for better readability
+  echo
+done
+

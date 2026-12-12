@@ -155,7 +155,6 @@ Re-download from upstream:
 ## 9. Git repositories (clone to restore)
 Own repos (github `012e`):
 ```sh
-git clone https://github.com/012e/bin.git ~/bin
 git clone https://github.com/012e/nvim-config.git ~/.config/nvim
 git clone https://github.com/tmux-plugins/tmux-yank ~/.config/tmux/tmux-yank
 mkdir -p ~/personal/any ~/personal/clones ~/tmp
@@ -185,7 +184,7 @@ git clone https://github.com/012e/DsaReport3
 - Re-run `yadm` bootstrap, `chsh -s /usr/bin/fish`
 
 ## 11. yadm coverage audit
-Tracked (128 files): Xresources.d, bat, direnv, dunst, fish, flameshot, foot, ghostty, git, lazygit, opencode, picom, rofi, tmux, wezterm, xfce4, zathura, `user-dirs.dirs`, `~/.ideavimrc`, `~/.xinitrc`, `~/.ssr/settings.conf`. `~/.config/nvim` is a separate repo (012e/nvim-config).
+Tracked (190 files): `~/bin`, Xresources.d, bat, direnv, dunst, fish, flameshot, foot, ghostty, git, lazygit, opencode, picom, rofi, tmux, wezterm, xfce4, zathura, `user-dirs.dirs`, `~/.ideavimrc`, `~/.xinitrc`, `~/.ssr/settings.conf`. `~/.config/nvim` is a separate repo (012e/nvim-config).
 
 **Not tracked, but contain hand-written config (consider `yadm add`):**
 `nushell zellij jj television htop btop mpv zed hypr waybar qtile kitty alacritty himalaya mirador task todoman lazydocker herdr worktrunk pgcli wofi vicinae gh(config.yml only)`, plus `~/.bashrc ~/.zshrc ~/.profile ~/.xprofile ~/.Xresources ~/.gitignore ~/.gitignore.d ~/.claude/{settings.json,CLAUDE.md} ~/.codex/config.toml`.

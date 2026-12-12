@@ -1,0 +1,471 @@
+#!/usr/bin/env -S uv run --script
+#
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["questionary", "rich"]
+# ///
+
+import logging
+import mimetypes
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+from urllib.parse import unquote, urlparse
+
+import questionary
+from questionary import Choice
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table  # Import Table
+from rich.text import Text
+from rich.tree import Tree
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    handlers=[logging.StreamHandler(sys.stderr)],
+)
+
+
+def check_xclip():
+    """Check if xclip is installed."""
+    if not shutil.which("xclip"):
+        logging.error(
+            "xclip command not found. Please install xclip to use this script."
+        )
+        sys.exit(1)
+
+
+def get_available_targets() -> List[str]:
+    """Get available MIME types from the clipboard."""
+    try:
+        result = subprocess.run(
+            ["xclip", "-selection", "clipboard", "-o", "-t", "TARGETS"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return result.stdout.strip().split("\n")
+    except subprocess.CalledProcessError as e:
+        logging.error(f"Failed to get clipboard targets: {e}")
+        return []
+
+
+def get_clipboard_content(mime_type: str) -> Optional[str]:
+    """Get clipboard content for a specific MIME type."""
+    try:
+        result = subprocess.run(
+            ["xclip", "-selection", "clipboard", "-o", "-t", mime_type],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return result.stdout
+    except subprocess.CalledProcessError as e:
+        logging.warning(f"Could not get clipboard content for {mime_type}: {e}")
+        return None
+
+
+def get_clipboard_content_bytes(mime_type: str) -> Optional[bytes]:
+    """Get clipboard content for a specific MIME type."""
+    try:
+        result = subprocess.run(
+            ["xclip", "-selection", "clipboard", "-o", "-t", mime_type],
+            capture_output=True,
+            check=True,
+        )
+        return result.stdout
+    except subprocess.CalledProcessError as e:
+        logging.warning(f"Could not get clipboard content for {mime_type}: {e}")
+        return None
+
+
+def print_copy_summary(
+    copied: List[Tuple[Path, Path]],
+    skipped: List[str],
+    failed: Dict[str, str],
+    not_found: List[Path],
+):
+    """Display a beautiful summary of file operations using rich. Emojis removed."""
+    console = Console()
+    cwd = Path.cwd()
+    all_presenters = []
+
+    if copied:
+        # Create a table for copied files
+        copied_table = Table(
+            title=f"Copied Files ({len(copied)})",
+            title_style="green bold",
+            header_style="cyan",
+            show_lines=True,
+            box=None,
+        )
+        copied_table.add_column("Source Name", style="cyan", justify="left")
+        copied_table.add_column("Destination Path", style="dim", justify="left")
+
+        for src, dest in copied:
+            try:
+                relative_dest = f"./{dest.relative_to(cwd)}"
+            except ValueError:
+                relative_dest = str(dest)
+            copied_table.add_row(src.name, relative_dest)
+
+        all_presenters.append(copied_table)
+
+    # Use a Tree for other lists (skipped, failed, not_found)
+    other_info_tree = Tree("[bold]Other Paste Info[/bold]", guide_style="blue")
+    has_other_info = False
+
+    if skipped:
+        has_other_info = True
+        skipped_branch = other_info_tree.add(
+            f"[yellow]Skipped Files ({len(skipped)})[/yellow]"
+        )
+        for name in skipped:
+            skipped_branch.add(f"[dim]{name}[/dim]")
+
+    if failed:
+        has_other_info = True
+        failed_branch = other_info_tree.add(f"[red]Failed Files ({len(failed)})[/red]")
+        for name, error in failed.items():
+            failed_branch.add(f"[bold]{name}[/bold]: [dim]{error}[/dim]")
+
+    if not_found:
+        has_other_info = True
+        not_found_branch = other_info_tree.add(
+            f"[magenta]Source Not Found ({len(not_found)})[/magenta]"
+        )
+        for path in not_found:
+            not_found_branch.add(f"[dim]{path}[/dim]")
+
+    if has_other_info:
+        all_presenters.append(other_info_tree)
+
+    if not any([copied, skipped, failed, not_found]):
+        console.print(
+            Panel(
+                "[yellow]No file operations were performed.[/yellow]",
+                title="Paste Summary",
+                border_style="dim",
+                expand=False,
+            )
+        )
+        return
+
+    # Print all accumulated presenters
+    console.print(
+        Panel(
+            Text("File Paste Summary", style="bold underline"),
+            border_style="blue",
+            expand=False,
+        )
+    )
+    for presenter in all_presenters:
+        console.print(presenter)
+
+
+def handle_uri_list(uris: List[str]):
+    """Copy files or directories from a URI list to the current directory."""
+    confirm_all = None  # None | True (Yes to all) | False (No to all)
+    file_paths = []
+
+    # Lists for summary
+    copied_files: List[Tuple[Path, Path]] = []
+    skipped_files: List[str] = []
+    failed_files: Dict[str, str] = {}
+    non_existent_files: List[Path] = []
+
+    # First, parse all URIs
+    for uri in uris:
+        if not uri.strip() or not uri.startswith("file://"):
+            continue
+        try:
+            parsed_path = unquote(urlparse(uri.strip()).path)
+            source_path = Path(parsed_path)
+            if source_path.exists():
+                file_paths.append(source_path)
+            else:
+                non_existent_files.append(source_path)
+        except Exception as e:
+            logging.error(f"Failed to parse URI {uri}: {e}")
+
+    if not file_paths:
+        if non_existent_files:
+            print_copy_summary(
+                copied_files, skipped_files, failed_files, non_existent_files
+            )
+        else:
+            logging.warning("No valid, existing files found in URI list.")
+        return
+
+    # Now, process copying
+    for source_path in file_paths:
+        dest_path = Path.cwd() / source_path.name
+        copy_file = False
+
+        if dest_path.exists():
+            if confirm_all is True:  # 'Yes to all' was chosen
+                copy_file = True
+            elif confirm_all is False:  # 'No to all' was chosen
+                skipped_files.append(dest_path.name)
+                continue
+            else:  # 'confirm_all' is None, so we must ask
+                try:
+                    answer = questionary.select(
+                        f"Destination exists: '{dest_path.name}'. Overwrite?",
+                        choices=[
+                            Choice("Yes", "y"),
+                            Choice("No", "n"),
+                            Choice("Yes for all [A]", "a"),
+                            Choice("No for all [N]", "na"),
+                        ],
+                        use_shortcuts=True,
+                    ).ask()
+                except Exception:
+                    logging.warning(
+                        f"Skipping non-interactive conflict: {dest_path.name}"
+                    )
+                    skipped_files.append(dest_path.name)
+                    continue
+
+                if answer == "y":
+                    copy_file = True
+                elif answer == "n":
+                    skipped_files.append(dest_path.name)
+                    continue
+                elif answer == "a":
+                    confirm_all = True
+                    copy_file = True
+                elif answer == "na":
+                    confirm_all = False
+                    skipped_files.append(dest_path.name)
+                    continue
+                elif answer is None:
+                    logging.info("Paste operation cancelled by user.")
+                    break  # Stop all processing
+
+        else:  # Destination does not exist
+            copy_file = True
+
+        if copy_file:
+            try:
+                if source_path.is_dir():
+                    # Handle directory copy
+                    if dest_path.exists():
+                        # User already approved overwrite, so remove existing
+                        if dest_path.is_dir():
+                            shutil.rmtree(dest_path)
+                        elif dest_path.is_file() or dest_path.is_symlink():
+                            dest_path.unlink()
+
+                    shutil.copytree(source_path, dest_path)
+
+                else:
+                    # Handle file copy
+                    shutil.copy2(source_path, dest_path)
+
+                copied_files.append((source_path, dest_path))
+
+            except (IOError, OSError, shutil.Error) as e:
+                failed_files[source_path.name] = str(e)
+
+    # After the loop, print the summary
+    print_copy_summary(copied_files, skipped_files, failed_files, non_existent_files)
+
+
+def handle_default_paste():
+    """Paste the default (plain text) clipboard content to stdout."""
+    content = get_clipboard_content("text/plain")
+    if content:
+        sys.stdout.write(content)
+
+
+def handle_paste_image(mime_type: str):
+    """
+    Retrieves image from clipboard and saves it to a user-specified file,
+    displaying a rich-formatted success message.
+    """
+    console = Console()
+    content = get_clipboard_content_bytes(mime_type)
+    if not content:
+        logging.error(f"Failed to retrieve image content for {mime_type}")
+        return
+
+    # Determine default file name
+    ext = mimetypes.guess_extension(mime_type, strict=False)
+    default_name = f"pasted_image{ext}" if ext else "pasted_image.bin"
+
+    # Ask for filename
+    file_name = questionary.text("Paste with image name", default=default_name).ask()
+
+    if not file_name:
+        logging.warning("Save cancelled by user.")
+        return
+
+    dest = Path.cwd() / file_name
+
+    try:
+        dest.write_bytes(content)
+
+        # --- Beautiful rich message for success ---
+        console.print(
+            Panel(
+                Text.from_markup(
+                    f"[bold green]Image Paste Successful![/bold green]\n"
+                    f"Type: [cyan]{mime_type}[/cyan]\n"
+                    f"Saved to: [yellow]{dest.name}[/yellow] ([dim]{dest.resolve()}[/dim])\n"
+                    f"Size: [magenta]{len(content):,} bytes[/magenta]"
+                ),
+                title="Clipboard Image Saved",
+                border_style="green",
+                expand=False,
+            )
+        )
+        # --- End rich message ---
+
+    except Exception as e:
+        logging.error(f"Error saving file to {dest}: {e}")
+
+
+def handle_generic_paste(available_targets: List[str]):
+    """
+    Handles pasting generic/binary content by asking the user to select
+    a MIME type and provide a filename.
+    """
+    console = Console()
+    try:
+        selected_type = questionary.select(
+            "Select a clipboard type to save:",
+            choices=available_targets,
+            use_shortcuts=True,
+        ).ask()
+
+        if not selected_type:
+            logging.info("Generic paste cancelled.")
+            return
+
+        content = get_clipboard_content_bytes(selected_type)
+        if not content:
+            logging.error(f"Failed to retrieve content for {selected_type}")
+            return
+
+        # Determine default file name
+        ext = mimetypes.guess_extension(selected_type, strict=False)
+        default_name = f"pasted_content{ext}" if ext else "pasted_content.bin"
+
+        # Ask for filename
+        file_name = questionary.text("Save content as:", default=default_name).ask()
+
+        if not file_name:
+            logging.warning("Save cancelled by user.")
+            return
+
+        dest = Path.cwd() / file_name
+        dest.write_bytes(content)
+
+        # Success message
+        console.print(
+            Panel(
+                Text.from_markup(
+                    f"[bold green]Content Paste Successful![/bold green]\n"
+                    f"Type: [cyan]{selected_type}[/cyan]\n"
+                    f"Saved to: [yellow]{dest.name}[/yellow] ([dim]{dest.resolve()}[/dim])\n"
+                    f"Size: [magenta]{len(content):,} bytes[/magenta]"
+                ),
+                title="Clipboard Content Saved",
+                border_style="green",
+                expand=False,
+            )
+        )
+
+    except Exception as e:
+        logging.error(f"Error during generic paste: {e}", exc_info=True)
+
+
+def get_image_targets(targets: list[str]) -> list[str]:
+    result = []
+    for target in targets:
+        if target.startswith("image/"):
+            result.append(target)
+    return result
+
+
+def ask_for_image_type(mime_types: list[str]) -> str:
+    # 1. Define the desired top choices
+    top_choices = ["image/webp", "image/png", "image/jpeg"]
+
+    # 2. Filter available types that are in top_choices
+    ordered_top = [mime for mime in top_choices if mime in mime_types]
+
+    # 3. Get the remaining types
+    remaining_choices = [
+        mime_type for mime_type in mime_types if mime_type not in top_choices
+    ]
+
+    # 4. Combine the lists
+    ordered_choices = ordered_top + remaining_choices
+
+    # 5. Pass the reordered list to questionary
+    result = questionary.select(
+        "Select image type to paste:",
+        choices=ordered_choices,
+        use_shortcuts=True,
+    ).ask()
+    return result
+
+
+def main():
+    """Main script logic."""
+    check_xclip()
+    try:
+        targets = get_available_targets()
+
+        if not targets:
+            logging.info("Clipboard is empty or targets are not accessible.")
+            return
+
+        image_targets = get_image_targets(targets)
+
+        # Priority 1: File List (check this before image)
+        # File managers often put both text/uri-list and image/png (for thumbnails)
+        if "text/uri-list" in targets:
+            uri_content = get_clipboard_content("text/uri-list")
+            if uri_content:
+                uris = uri_content.strip().split("\n")
+                handle_uri_list(uris)
+                return  # Handled file list
+
+        # Priority 2: Image
+        if image_targets:
+            selected_image_type = ask_for_image_type(image_targets)
+            if selected_image_type:
+                handle_paste_image(selected_image_type)
+            else:
+                logging.info("Image paste cancelled.")
+            return  # Handled image (or cancelled)
+
+        # Priority 3: Plain text
+        if "text/plain" in targets:
+            handle_default_paste()
+            return  # Handled text
+
+        # Fallback: Unknown/Generic Type
+        logging.info(
+            "No standard paste type (file list, image, text) found."
+            " Offering to save other available types."
+        )
+        handle_generic_paste(targets)
+
+    except KeyboardInterrupt:
+        logging.info("\nOperation cancelled by user.")
+        sys.exit(0)
+    except Exception as e:
+        logging.error(f"An unexpected error occurred: {e}", exc_info=True)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

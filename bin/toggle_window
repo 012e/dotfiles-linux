@@ -1,0 +1,26 @@
+#!/bin/bash
+BINARY_NAME=$1
+CLASS=$2
+echo "Binary: $BINARY_NAME"
+if [[ -z $CLASS ]]; then
+  CLASS=$BINARY_NAME
+fi   
+echo "Class: $CLASS"
+
+# window is not running yet, launch it
+if ! window_id=$(xdotool search --class "$CLASS"); then
+  echo "$BINARY_NAME not found, launching new."
+  "$BINARY_NAME" &disown
+  sleep 1
+  xdotool windowsize "$window_id" 1536 864
+  xdotool windowmove "$window_id" 192 108
+  exit 0
+fi
+
+if visible_window_id=$(xdotool search --onlyvisible --class "$CLASS"); then
+  echo "Going to hide window with id $visible_window_id"
+  xdotool windowunmap "$visible_window_id"
+else
+  echo "Going to open window with id $window_id"
+  xdotool windowmap "$window_id"
+fi
