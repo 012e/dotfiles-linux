@@ -154,11 +154,7 @@ end
 fish_hybrid_key_bindings
 export GEM_HOME="$HOME/.rvm/gems/ruby-3.3.1"
 export GEM_PATH="$HOME/.rvm/gems/ruby-3.3.1:$HOME/.rvm/gems/ruby-3.3.1@global"
-direnv hook fish | source
 
-if test -f "$HOME/.config/vite-plus/env.fish"
-    source "$HOME/.config/vite-plus/env.fish"
-end
 
 # Added by get-aspire-cli.sh
 fish_add_path $HOME/.aspire/bin
@@ -169,7 +165,6 @@ fish_add_path $HOME/.opencode/bin
 
 # Added by GitButler installer
 fish_add_path $HOME/.local/bin
-but completions fish | source
 
 
 # Added by Antigravity CLI installer
