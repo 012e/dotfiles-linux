@@ -184,16 +184,16 @@ git clone https://github.com/012e/DsaReport3
 - Re-run `yadm` bootstrap, `chsh -s /usr/bin/fish`
 
 ### T3 Code
-`~/.t3/userdata/keybindings.json` is tracked in place. `~/.config/t3code/settings.json` is a sanitised copy of the
-live `~/.t3/userdata/settings.json`, without source-control accounts, per-project overrides and provider environment
-variables. On a new machine, before the first T3 Code launch (`-n` never overwrites live settings):
+`~/.t3/userdata/keybindings.json` is tracked in place. `~/.config/t3code/client-settings.json` is a copy of the Windows
+desktop app's `client-settings.json` (UI preferences and client-side Labs toggles), without microphone IDs and
+per-project or per-machine overrides. Server settings (`~/.t3/userdata/settings.json`) are not tracked.
 ```sh
-cp -n ~/.config/t3code/settings.json ~/.t3/userdata/settings.json
-```
-To refresh the copy:
-```sh
-jq 'del(.sourceControlHosts, .projectScriptOverrides, .projectSettingsOverrides, .providerInstances.claudeAgent.environment)' \
-  ~/.t3/userdata/settings.json > ~/.config/t3code/settings.json
+T3_WIN=/mnt/c/Users/<windows-user>/.t3/userdata
+# Restore (new machine, T3 Code closed; -n never overwrites live settings)
+mkdir -p "$T3_WIN" && cp -n ~/.config/t3code/client-settings.json "$T3_WIN/"
+# Refresh the copy
+jq 'del(.voiceMicrophone, .voiceMicrophones, .browserProfiles, .loadBalancingWeights, .pullRequestMergeMethodOverrides, .sidebarProjectGroupingOverrides)' \
+  "$T3_WIN/client-settings.json" > ~/.config/t3code/client-settings.json
 ```
 
 ## 11. yadm coverage audit
