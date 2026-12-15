@@ -183,6 +183,19 @@ git clone https://github.com/012e/DsaReport3
 - Docker volumes, DBeaver (`~/.local/share/DBeaverData`), Insomnia/Bruno collections
 - Re-run `yadm` bootstrap, `chsh -s /usr/bin/fish`
 
+### T3 Code
+`~/.t3/userdata/keybindings.json` is tracked in place. `~/.config/t3code/settings.json` is a sanitised copy of the
+live `~/.t3/userdata/settings.json`, without source-control accounts, per-project overrides and provider environment
+variables. On a new machine, before the first T3 Code launch (`-n` never overwrites live settings):
+```sh
+cp -n ~/.config/t3code/settings.json ~/.t3/userdata/settings.json
+```
+To refresh the copy:
+```sh
+jq 'del(.sourceControlHosts, .projectScriptOverrides, .projectSettingsOverrides, .providerInstances.claudeAgent.environment)' \
+  ~/.t3/userdata/settings.json > ~/.config/t3code/settings.json
+```
+
 ## 11. yadm coverage audit
 Tracked (190 files): `~/bin`, Xresources.d, bat, direnv, dunst, fish, flameshot, foot, ghostty, git, lazygit, opencode, picom, rofi, tmux, wezterm, xfce4, zathura, `user-dirs.dirs`, `~/.ideavimrc`, `~/.xinitrc`, `~/.ssr/settings.conf`. `~/.config/nvim` is a separate repo (012e/nvim-config).
 
@@ -190,6 +203,6 @@ Tracked (190 files): `~/bin`, Xresources.d, bat, direnv, dunst, fish, flameshot,
 `nushell zellij jj television htop btop mpv zed hypr waybar qtile kitty alacritty himalaya mirador task todoman lazydocker herdr worktrunk pgcli wofi vicinae gh(config.yml only)`, plus `~/.bashrc ~/.zshrc ~/.profile ~/.xprofile ~/.Xresources ~/.gitignore ~/.gitignore.d ~/.claude/{settings.json,CLAUDE.md} ~/.codex/config.toml`.
 
 **Secrets – do NOT put in the public repo; back up separately/encrypted (`yadm encrypt`):**
-`~/.ssh ~/.gnupg ~/.netrc ~/.npmrc ~/.vault_pass.txt ~/.ory-cloud.json ~/.aws ~/.docker/config.json ~/.config/gh/hosts.yml ~/.config/gopass ~/.config/rbw ~/.claude.json`.
+`~/.ssh ~/.gnupg ~/.netrc ~/.npmrc ~/.vault_pass.txt ~/.ory-cloud.json ~/.aws ~/.docker/config.json ~/.config/gh/hosts.yml ~/.config/gopass ~/.config/rbw ~/.claude.json ~/.t3/userdata/{settings.json,secrets}`.
 
 **Hygiene:** `fish_variables` churns on every change.
