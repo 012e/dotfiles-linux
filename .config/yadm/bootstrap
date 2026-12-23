@@ -1,0 +1,64 @@
+#!/usr/bin/env sh
+set -eu
+
+sync_firefox_css() {
+  src="${XDG_CONFIG_HOME:-$HOME/.config}/firefox/chrome/userChrome.css"
+  [ -f "$src" ] || return 0
+
+  for base in \
+    "$HOME/snap/firefox/common/.mozilla/firefox" \
+    "$HOME/.mozilla/firefox" \
+    "$HOME/.config/mozilla/firefox" \
+    "$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox"
+  do
+    ini="$base/profiles.ini"
+    [ -f "$ini" ] || continue
+
+    awk -v base="$base" '
+      function emit(p) {
+        if (p == "") return
+        if (p !~ /^\//) p = base "/" p
+        if (!seen[p]++) print p
+      }
+      function flush_profile() {
+        if (in_profile && is_default == "1" && path != "") {
+          emit((is_rel == "0" || path ~ /^\//) ? path : base "/" path)
+        }
+        in_profile = 0; path = ""; is_rel = "1"; is_default = "0"
+      }
+      { sub(/\r$/, "") }
+      /^\[/ {
+        flush_profile()
+        in_install = ($0 ~ /^\[Install/)
+        in_profile = ($0 ~ /^\[Profile/)
+        next
+      }
+      in_install && /^Default=/ {
+        emit(substr($0, 9))
+      }
+      in_profile && /^Path=/ {
+        path = substr($0, 6)
+      }
+      in_profile && /^IsRelative=/ {
+        is_rel = substr($0, 12)
+      }
+      in_profile && /^Default=/ {
+        is_default = substr($0, 9)
+      }
+      END {
+        flush_profile()
+      }
+    ' "$ini" | while IFS= read -r profile; do
+      [ -d "$profile" ] || continue
+      dest="$profile/chrome/userChrome.css"
+      if [ -f "$dest" ] && cmp -s "$src" "$dest"; then
+        continue
+      fi
+      mkdir -p "$profile/chrome"
+      cp "$src" "$dest"
+      printf 'yadm bootstrap: updated %s\n' "$dest"
+    done
+  done
+}
+
+sync_firefox_css
