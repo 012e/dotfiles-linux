@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Sync yadm-managed config files that cannot be symlinked directly."""
+
+from __future__ import annotations
+
+import configparser
+import filecmp
+import os
+import shutil
+from pathlib import Path
+
+FIREFOX_DIRS = (
+    "snap/firefox/common/.mozilla/firefox",
+    ".mozilla/firefox",
+    ".config/mozilla/firefox",
+    ".var/app/org.mozilla.firefox/.mozilla/firefox",
+)
+
+
+def default_profiles(base: Path) -> list[Path]:
+    ini = base / "profiles.ini"
+    if not ini.is_file():
+        return []
+
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    parser.read(ini, encoding="utf-8")
+
+    profiles: dict[Path, None] = {}
+    for name in parser.sections():
+        section = parser[name]
+        if name.startswith("Install"):
+            raw = section.get("default", "").strip()
+            if raw:
+                path = Path(raw)
+                profiles[path if path.is_absolute() else base / path] = None
+        elif name.startswith("Profile") and section.get("default") == "1":
+            raw = section.get("path", "").strip()
+            if raw:
+                path = Path(raw)
+                is_relative = section.get("isrelative", "1") != "0"
+                profiles[base / path if is_relative and not path.is_absolute() else path] = None
+
+    return list(profiles)
+
+
+def sync_firefox_css() -> None:
+    home = Path.home()
+    config_home = Path(os.environ["XDG_CONFIG_HOME"]) if os.environ.get("XDG_CONFIG_HOME") else home / ".config"
+    src = config_home / "firefox/chrome/userChrome.css"
+    if not src.is_file():
+        return
+
+    for rel in FIREFOX_DIRS:
+        for profile in default_profiles(home / rel):
+            if not profile.is_dir():
+                continue
+            dest = profile / "chrome/userChrome.css"
+            if dest.is_file() and filecmp.cmp(src, dest, shallow=False):
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dest)
+            print(f"yadm bootstrap: updated {dest}")
+
+
+if __name__ == "__main__":
+    sync_firefox_css()
