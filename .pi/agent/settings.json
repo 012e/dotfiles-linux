@@ -1,5 +1,8 @@
 {
   "lastChangelogVersion": "1.11.0",
   "defaultProvider": "openrouter",
-  "defaultModel": "deepseek/deepseek-v4.1-flash-1214"
+  "defaultModel": "deepseek/deepseek-v4.1-flash-1214",
+  "packages": [
+    "npm:@sting8k/pi-vcc"
+  ]
 }
