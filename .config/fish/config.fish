@@ -93,8 +93,6 @@ _alias gs "git status --short"
 _alias gd "git diff"
 alias gb git_smart_checkout
 
-
-alias conf='yadm'
 # AI aliases
 _alias aicode "wt switch --create --execute=opencode"
 # }}}
