@@ -1,0 +1,60 @@
+model = "deepseek/deepseek-v4.1-flash-1214"
+model_provider = "openrouter"
+model_reasoning_effort = "max"
+approvals_reviewer = "user"
+
+[model_providers.openrouter]
+name = "OpenRouter"
+base_url = "https://openrouter.ai/api/v1"
+wire_api = "responses"
+model_catalog_url = "https://openrouter.ai/api/v1/models"
+
+[model_providers.openrouter.http_headers]
+originator = "codex_cli_rs"
+
+[model_providers.openrouter.auth]
+command = "sh"
+args = ["-c", "cat \"$HOME/.codex/openrouter_api_key\""]
+
+[projects."/home/pamy/peakprotect/dev"]
+trust_level = "trusted"
+
+[projects."/home/pamy/peakprotect/monitor"]
+trust_level = "trusted"
+
+[projects."/home/pamy/peakprotect"]
+trust_level = "trusted"
+
+[projects."/home/pamy/peakprotect/monitor-e2e"]
+trust_level = "trusted"
+
+[projects."/home/pamy/peakprotect/controller"]
+trust_level = "trusted"
+
+[projects."/home/pamy/peakprotect/box"]
+trust_level = "trusted"
+
+[projects."/home/pamy/peakprotect/monitor-codex-sandbox3"]
+trust_level = "trusted"
+
+[projects."/home/pamy/peakprotect/at-playwright"]
+trust_level = "trusted"
+
+[tui]
+status_line = ["model-with-reasoning", "current-dir", "five-hour-limit", "weekly-limit"]
+status_line_use_colors = true
+screen_reader_detection_done = true
+
+[tui.model_availability_nux]
+"gpt-5.5" = 4
+"gpt-5.6-sol" = 4
+"gpt-6.1-sol" = 1
+
+[features]
+hooks = true
+api_key_model_discovery = true
+
+[hooks.state]
+
+[hooks.state."/home/pamy/.codex/hooks.json:stop:0:0"]
+trusted_hash = "sha256:851fe4dc3d8415affefb06dbcb8772ef0819ebf840820535ad183f695d69b44c"
