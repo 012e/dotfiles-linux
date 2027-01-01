@@ -1,6 +1,8 @@
 {
   "notificationMode": "notifications-and-sound",
+  "hostRequestNotificationsEnabled": true,
   "inAppNotificationsEnabled": false,
+  "notificationsOnlyWhenNeeded": false,
   "diffColorScheme": "red-green",
   "chatWidth": "comfortable",
   "htmlPreviewWidth": "chat",
@@ -24,7 +26,7 @@
   "browserDefaultProfileId": "default",
   "confirmQuit": "hold",
   "confirmThreadArchive": false,
-  "confirmTerminalClose": true,
+  "confirmTerminalClose": false,
   "confirmThreadDelete": true,
   "confirmThreadUnpin": false,
   "diffFilesCollapsed": false,
@@ -43,7 +45,9 @@
   "fontSmoothing": true,
   "onboardingCompletedAt": "2026-09-29T08:27:29.749Z",
   "githubStarPromptDismissed": true,
+  "labsWarningAccepted": true,
   "persistComposerContextStrip": false,
+  "sharedPanelWidth": false,
   "favorites": [
     {
       "provider": "antigravity",
@@ -89,12 +93,14 @@
   "sendShortcut": "enter",
   "followUpBehavior": "steer",
   "sideThreadOpenTarget": "panel",
+  "fileLinkOpenTarget": "dialog",
   "proactivePanelsEnabled": false,
   "showSkillsInSlashMenu": true,
   "boringSidebarEnabled": true,
   "boringSidebarMultilineRows": true,
   "threadPopoutWindowsEnabled": true,
   "toolCallVisibility": "showAll",
+  "openThreadsAtLastUserMessage": false,
   "screenReaderAnnouncements": "status",
   "screenReaderWindowTitle": false,
   "threadDetailsUsageEnabled": false,
@@ -104,7 +110,9 @@
   },
   "threadDetailsOrder": [],
   "sidebarRowLayout": {},
+  "sidebarRowLayoutSetAt": "",
   "sidebarWorkingShelfEnabled": true,
+  "sidebarThreadGroupTint": true,
   "sidebarProjectGroupingMode": "repository",
   "sidebarProjectSortOrder": "updated_at",
   "sidebarThreadSortOrder": "updated_at",
@@ -142,5 +150,7 @@
   "snapShotFlash": true,
   "snapShotAnimations": true,
   "wordWrap": true,
-  "mathRenderingEnabled": true
+  "broadcastMode": false,
+  "mathRenderingEnabled": true,
+  "telemetryTier": "minimal"
 }
